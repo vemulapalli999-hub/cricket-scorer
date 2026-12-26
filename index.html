@@ -1,0 +1,1177 @@
+<title>Cricket Scorer</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1F3399">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cricket Scorer">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one phone-width column app; every screen is a flex column that fills the page and scrolls inside. */
+:root{--bg:#F3F4F6;--fg:#151A2B;--muted:#555E70;--accent:#2A44B8;--deep:#1F3399;--line:#E6E8EE}
+html,body{min-height:100%}
+body{margin:0;box-sizing:border-box;background:var(--bg);color:var(--fg);font-family:'Inter',system-ui,-apple-system,sans-serif;font-size:14px;font-variant-numeric:tabular-nums;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+#app{min-height:100vh}
+body{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+button,input{font-family:inherit}
+html,body,button,input,label,div{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+input{-webkit-user-select:text;user-select:text}
+button{cursor:pointer}
+input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input:focus{background:#fff}
+</style>
+<div id="app"></div>
+<template id="tpl">
+<div style="position:relative;width:100%;max-width:520px;margin:0 auto;height:auto;min-height:100vh;box-sizing:border-box;background:#F3F4F6;color:#151A2B;display:flex;flex-direction:column;padding-top:16px;overflow:visible">
+
+  <!-- top bar -->
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:0 8px;height:48px;flex:none">
+    <div style="width:88px">
+      <sc-if value="{{ showBack }}" hint-placeholder-val="{{ false }}">
+        <button aria-label="Back" onClick="{{ back }}" style="width:44px;height:44px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;color:#151A2B">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+        </button>
+      </sc-if>
+    </div>
+    <div style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:17px;text-align:center;flex:1">{{ title }}</div>
+    <div style="width:88px;display:flex;justify-content:flex-end">
+      <sc-if value="{{ showRight }}" hint-placeholder-val="{{ false }}">
+        <button onClick="{{ rightTap }}" style="height:44px;padding:0 10px;border:0;background:transparent;color:#2A44B8;font-size:15px;font-weight:700">{{ rightLabel }}</button>
+      </sc-if>
+    </div>
+  </div>
+
+  <!-- ===== HOME ===== -->
+  <sc-if value="{{ isHome }}" hint-placeholder-val="{{ false }}">
+    <div style="flex:1 0 auto;overflow:visible;padding:8px 12px 0;display:flex;flex-direction:column;gap:12px">
+      <div style="background:#1F3399;color:#fff;border-radius:20px;padding:22px 18px">
+        <div style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:28px;line-height:1.1">Cricket Scorer</div>
+        <div style="font-size:14px;color:#C5CEF0;margin-top:6px">Pick two teams, choose the players, then score every ball.</div>
+        <button onClick="{{ goSetup }}" style="margin-top:18px;width:100%;height:52px;border-radius:14px;border:0;background:#FFD54A;color:#1F2340;font-size:16px;font-weight:700">New match</button>
+      </div>
+      <sc-if value="{{ hasMatch }}" hint-placeholder-val="{{ false }}">
+        <div style="background:#fff;border-radius:16px;padding:14px">
+          <div style="font-size:11px;font-weight:600;letter-spacing:.05em;color:#555E70">CURRENT MATCH</div>
+          <div style="font-size:16px;font-weight:700;margin-top:6px">{{ matchTitle }}</div>
+          <div style="font-size:13px;color:#555E70;margin-top:2px">{{ matchLine }}</div>
+          <div style="display:flex;gap:8px;margin-top:12px">
+            <button onClick="{{ goScore }}" style="flex:1;height:46px;border-radius:12px;border:0;background:#2A44B8;color:#fff;font-size:15px;font-weight:700">Continue scoring</button>
+            <button onClick="{{ goCard }}" style="flex:1;height:46px;border-radius:12px;border:1.5px solid #2A44B8;background:#fff;color:#2A44B8;font-size:15px;font-weight:700">Scorecard</button>
+          </div>
+        </div>
+      </sc-if>
+      <button onClick="{{ goTeams }}" style="background:#fff;border:0;border-radius:16px;padding:0 16px;min-height:64px;display:flex;align-items:center;justify-content:space-between;text-align:left;color:#151A2B">
+        <div><div style="font-size:16px;font-weight:700">Teams &amp; players</div><div style="font-size:13px;color:#555E70;margin-top:2px">{{ teamsLine }}</div></div>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#555E70" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>
+      </button>
+      <button onClick="{{ goHistory }}" style="background:#fff;border:0;border-radius:16px;padding:0 16px;min-height:64px;display:flex;align-items:center;justify-content:space-between;text-align:left;color:#151A2B;flex:none">
+        <div><div style="font-size:16px;font-weight:700">Match history</div><div style="font-size:13px;color:#555E70;margin-top:2px">{{ historyLine }}</div></div>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#555E70" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>
+      </button>
+      <div style="background:#fff;border-radius:16px;padding:14px 16px;flex:none">
+        <div style="font-size:16px;font-weight:700">Backup</div>
+        <div style="font-size:13px;color:#555E70;margin-top:2px;line-height:1.4">Save all teams and matches to a file, or restore them from one.</div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button onClick="{{ exportBackup }}" style="flex:1;height:44px;border-radius:12px;border:1.5px solid #2A44B8;background:#fff;color:#2A44B8;font-size:14px;font-weight:700">Export backup</button>
+          <button onClick="{{ importBackup }}" style="flex:1;height:44px;border-radius:12px;border:1.5px solid #2A44B8;background:#fff;color:#2A44B8;font-size:14px;font-weight:700">Import backup</button>
+        </div>
+        <div style="font-size:12px;color:#555E70;margin-top:8px;line-height:1.4">{{ backupMsg }}</div>
+      </div>
+      <div style="font-size:12px;color:#555E70;text-align:center;padding:4px 8px 140px;flex:none;line-height:1.4">{{ saveStatus }}</div>
+    </div>
+  </sc-if>
+
+  <!-- ===== TEAMS ===== -->
+  <sc-if value="{{ isTeams }}" hint-placeholder-val="{{ false }}">
+    <div style="flex:1 0 auto;overflow:visible;padding:8px 12px 0;display:flex;flex-direction:column;gap:10px">
+      <sc-if value="{{ noTeams }}" hint-placeholder-val="{{ false }}">
+        <div style="background:#fff;border-radius:16px;padding:16px;font-size:14px;color:#555E70;line-height:1.5">No teams yet. Add a team below, or load two sample teams to try the app.
+          <button onClick="{{ loadSample }}" style="margin-top:12px;width:100%;height:46px;border-radius:12px;border:1.5px solid #2A44B8;background:#fff;color:#2A44B8;font-size:15px;font-weight:700">Load sample teams</button>
+        </div>
+      </sc-if>
+      <sc-for list="{{ teamRows }}" as="t" hint-placeholder-count="2">
+        <button onClick="{{ t.tap }}" style="background:#fff;border:0;border-radius:16px;padding:0 16px;min-height:60px;display:flex;align-items:center;justify-content:space-between;text-align:left;color:#151A2B">
+          <div><div style="font-size:16px;font-weight:700">{{ t.name }}</div><div style="font-size:13px;color:#555E70;margin-top:2px">{{ t.count }}</div></div>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#555E70" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>
+        </button>
+      </sc-for>
+    </div>
+    <div style="padding:12px 12px 140px;background:#fff;border-top:1px solid #E1E4EA;flex:none">
+      <label for="nt" style="font-size:12px;font-weight:600;color:#555E70">Add a team</label>
+      <div style="display:flex;gap:8px;margin-top:6px">
+        <input id="nt" placeholder="Team name" value="{{ nt }}" onInput="{{ setNt }}" style="flex:1;min-width:0;height:48px;box-sizing:border-box;border:1.5px solid #CBD0DA;border-radius:12px;padding:0 12px;font-size:16px;color:#151A2B;background:#fff">
+        <button onClick="{{ addTeam }}" style="height:48px;padding:0 18px;border-radius:12px;border:0;background:#2A44B8;color:#fff;font-size:15px;font-weight:700">Add</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- ===== TEAM DETAIL ===== -->
+  <sc-if value="{{ isTeam }}" hint-placeholder-val="{{ false }}">
+    <div style="flex:1 0 auto;overflow:visible;padding:8px 12px 0">
+      <div style="background:#fff;border-radius:16px;padding:12px 14px 14px;margin-bottom:10px">
+        <label for="tn" style="font-size:12px;font-weight:600;color:#555E70">Team name</label>
+        <input id="tn" value="{{ teamName }}" onInput="{{ setTeamName }}" style="margin-top:6px;width:100%;height:48px;box-sizing:border-box;border:1.5px solid #CBD0DA;border-radius:12px;padding:0 12px;font-size:16px;font-weight:600;color:#151A2B;background:#fff">
+      </div>
+      <div style="background:#fff;border-radius:16px;padding:4px 14px">
+        <div style="display:flex;align-items:center;justify-content:space-between;min-height:48px">
+          <div style="font-size:11px;font-weight:600;letter-spacing:.05em;color:#555E70">PLAYERS</div>
+          <div style="font-size:13px;font-weight:700;color:#1F3399">{{ playerCount }}</div>
+        </div>
+        <sc-for list="{{ playerRows }}" as="p" hint-placeholder-count="5">
+          <div style="display:flex;align-items:center;gap:10px;min-height:52px;border-top:1px solid #E6E8EE">
+            <div style="width:30px;height:30px;border-radius:50%;background:#DDE4FF;color:#1F3399;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex:none">{{ p.ini }}</div>
+            <input aria-label="Player name" value="{{ p.n }}" onInput="{{ p.edit }}" style="flex:1;min-width:0;height:40px;box-sizing:border-box;border:1.5px solid transparent;border-radius:10px;padding:0 8px;font-size:16px;font-weight:600;color:#151A2B;background:transparent">
+            <button aria-label="Remove player" onClick="{{ p.rm }}" style="width:44px;height:44px;border:0;background:transparent;color:#B42318;display:flex;align-items:center;justify-content:center">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+            </button>
+          </div>
+        </sc-for>
+        <sc-if value="{{ noPlayers }}" hint-placeholder-val="{{ false }}">
+          <div style="padding:12px 0 16px;border-top:1px solid #E6E8EE;font-size:14px;color:#555E70">No players yet. Add the first one below.</div>
+        </sc-if>
+      </div>
+      <button onClick="{{ delTeam }}" style="margin:12px 0 16px;width:100%;height:48px;border-radius:12px;border:1.5px solid #B42318;background:{{ delBg }};color:{{ delFg }};font-size:15px;font-weight:700">{{ delLabel }}</button>
+    </div>
+    <div style="padding:12px 12px 140px;background:#fff;border-top:1px solid #E1E4EA;flex:none">
+      <label for="np" style="font-size:12px;font-weight:600;color:#555E70">Add a player</label>
+      <div style="display:flex;gap:8px;margin-top:6px">
+        <input id="np" placeholder="Full name" value="{{ np }}" onInput="{{ setNp }}" style="flex:1;min-width:0;height:48px;box-sizing:border-box;border:1.5px solid #CBD0DA;border-radius:12px;padding:0 12px;font-size:16px;color:#151A2B;background:#fff">
+        <button onClick="{{ addPlayer }}" style="height:48px;padding:0 18px;border-radius:12px;border:0;background:#2A44B8;color:#fff;font-size:15px;font-weight:700">Add</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- ===== HISTORY ===== -->
+  <sc-if value="{{ isHistory }}" hint-placeholder-val="{{ false }}">
+    <div style="flex:1 0 auto;overflow:visible;padding:8px 12px 20px;display:flex;flex-direction:column;gap:10px">
+      <sc-if value="{{ noHistory }}" hint-placeholder-val="{{ false }}">
+        <div style="background:#fff;border-radius:16px;padding:16px;font-size:14px;color:#555E70;line-height:1.5">No saved matches yet. Every match you start is saved here automatically.</div>
+      </sc-if>
+      <sc-for list="{{ historyRows }}" as="h" hint-placeholder-count="3">
+        <div style="background:#fff;border-radius:16px;padding:14px;flex:none">
+          <button onClick="{{ h.open }}" style="width:100%;border:0;background:transparent;padding:0;text-align:left;color:#151A2B">
+            <div style="font-size:12px;color:#555E70;font-weight:500">{{ h.date }} · {{ h.overs }} overs</div>
+            <div style="font-size:16px;font-weight:700;margin-top:4px">{{ h.title }}</div>
+            <div style="font-size:13px;color:{{ h.sc }};font-weight:600;margin-top:4px">{{ h.status }}</div>
+            <div style="font-size:13px;color:#555E70;margin-top:2px">{{ h.line }}</div>
+          </button>
+          <div style="display:flex;gap:8px;margin-top:12px">
+            <button onClick="{{ h.open }}" style="flex:1;height:44px;border-radius:12px;border:1.5px solid #2A44B8;background:#fff;color:#2A44B8;font-size:14px;font-weight:700">Open scorecard</button>
+            <button onClick="{{ h.del }}" style="flex:1;height:44px;border-radius:12px;border:1.5px solid #B42318;background:{{ h.delBg }};color:{{ h.delFg }};font-size:14px;font-weight:700">{{ h.delLabel }}</button>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </sc-if>
+
+  <!-- ===== SETUP ===== -->
+  <sc-if value="{{ isSetup }}" hint-placeholder-val="{{ false }}">
+    <div style="flex:1 0 auto;overflow:visible;padding:8px 12px 0;display:flex;flex-direction:column;gap:12px">
+      <sc-if value="{{ fewTeams }}" hint-placeholder-val="{{ false }}">
+        <div style="background:#FFF4CC;color:#5C4300;border-radius:12px;padding:12px 14px;font-size:14px;font-weight:600">Add at least two teams first.
+          <button onClick="{{ goTeams }}" style="margin-top:8px;display:block;height:44px;padding:0 14px;border-radius:10px;border:1.5px solid #B7861A;background:#fff;color:#5C4300;font-size:14px;font-weight:700">Go to Teams &amp; players</button>
+        </div>
+      </sc-if>
+      <div style="background:#fff;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px">
+        <div>
+          <div style="font-size:12px;font-weight:600;color:#555E70;margin-bottom:6px">Team A</div>
+          <button onClick="{{ pickTa }}" style="width:100%;height:48px;border-radius:12px;border:1.5px solid #CBD0DA;background:#fff;color:#151A2B;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-size:16px;font-weight:600"><span>{{ nameA }}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#555E70" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+        </div>
+        <div>
+          <div style="font-size:12px;font-weight:600;color:#555E70;margin-bottom:6px">Team B</div>
+          <button onClick="{{ pickTb }}" style="width:100%;height:48px;border-radius:12px;border:1.5px solid #CBD0DA;background:#fff;color:#151A2B;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-size:16px;font-weight:600"><span>{{ nameB }}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#555E70" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div style="font-size:14px;font-weight:600">Overs per side</div>
+          <div style="display:flex;align-items:center;gap:6px">
+            <button aria-label="Fewer overs" onClick="{{ decOvers }}" style="width:44px;height:44px;border-radius:12px;border:1.5px solid #CBD0DA;background:#fff;color:#151A2B;font-size:22px">−</button>
+            <div style="width:44px;text-align:center;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:22px">{{ overs }}</div>
+            <button aria-label="More overs" onClick="{{ incOvers }}" style="width:44px;height:44px;border-radius:12px;border:1.5px solid #CBD0DA;background:#fff;color:#151A2B;font-size:22px">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="background:#fff;border-radius:16px;padding:12px 14px">
+        <div style="font-size:12px;font-weight:600;color:#555E70;margin-bottom:8px">Players for this match</div>
+        <div style="display:flex;gap:4px;background:#E6E8EE;border-radius:12px;padding:4px">
+          <button onClick="{{ tabA }}" style="flex:1;height:36px;border:0;border-radius:9px;background:{{ tabABg }};color:#151A2B;font-size:13px;font-weight:600;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">{{ nameA }}</button>
+          <button onClick="{{ tabB }}" style="flex:1;height:36px;border:0;border-radius:9px;background:{{ tabBBg }};color:#151A2B;font-size:13px;font-weight:600;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">{{ nameB }}</button>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px">
+          <div style="font-size:13px;font-weight:700;color:{{ xiColor }}">{{ xiCount }}</div>
+          <button onClick="{{ xiAll }}" style="height:36px;padding:0 6px;border:0;background:transparent;color:#2A44B8;font-size:13px;font-weight:700">Pick first 11</button>
+        </div>
+        <sc-for list="{{ xiRows }}" as="p" hint-placeholder-count="6">
+          <div style="display:flex;align-items:center;gap:10px;min-height:48px;border-top:1px solid #E6E8EE">
+            <button onClick="{{ p.tap }}" role="checkbox" aria-checked="{{ p.on }}" aria-label="Select player" style="width:44px;height:44px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;flex:none;margin-left:-8px">
+              <span style="width:24px;height:24px;border-radius:7px;box-sizing:border-box;border:2px solid {{ p.bd }};background:{{ p.bg }};display:flex;align-items:center;justify-content:center">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="{{ p.tick }}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg>
+              </span>
+            </button>
+            <div style="flex:1;min-width:0;font-size:15px;font-weight:600">{{ p.n }}</div>
+          </div>
+        </sc-for>
+        <sc-if value="{{ noXi }}" hint-placeholder-val="{{ false }}">
+          <div style="padding:10px 0;border-top:1px solid #E6E8EE;font-size:14px;color:#555E70">Choose a team above to list its players.</div>
+        </sc-if>
+      </div>
+
+      <div style="background:#fff;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px">
+        <div style="font-size:12px;font-weight:600;color:#555E70">Toss won by</div>
+        <div style="display:flex;gap:8px">
+          <button onClick="{{ tossA }}" style="flex:1;min-width:0;height:44px;border-radius:12px;border:1.5px solid #2A44B8;background:{{ tossABg }};color:{{ tossAFg }};font-size:14px;font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:0 6px">{{ nameA }}</button>
+          <button onClick="{{ tossB }}" style="flex:1;min-width:0;height:44px;border-radius:12px;border:1.5px solid #2A44B8;background:{{ tossBBg }};color:{{ tossBFg }};font-size:14px;font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:0 6px">{{ nameB }}</button>
+        </div>
+        <div style="font-size:12px;font-weight:600;color:#555E70">Elected to</div>
+        <div style="display:flex;gap:8px">
+          <button onClick="{{ elBat }}" style="flex:1;height:44px;border-radius:12px;border:1.5px solid #2A44B8;background:{{ elBatBg }};color:{{ elBatFg }};font-size:14px;font-weight:600">Bat</button>
+          <button onClick="{{ elBowl }}" style="flex:1;height:44px;border-radius:12px;border:1.5px solid #2A44B8;background:{{ elBowlBg }};color:{{ elBowlFg }};font-size:14px;font-weight:600">Bowl</button>
+        </div>
+      </div>
+      <div style="height:4px;flex:none"></div>
+    </div>
+    <div style="padding:12px 12px 140px;background:#fff;border-top:1px solid #E1E4EA;flex:none">
+      <div style="min-height:18px;font-size:12px;color:#B42318;margin-bottom:6px">{{ setupHint }}</div>
+      <button onClick="{{ startMatch }}" style="width:100%;height:52px;border-radius:14px;border:0;background:#2A44B8;color:#fff;font-size:16px;font-weight:700;opacity:{{ startOpacity }}">Start match</button>
+    </div>
+  </sc-if>
+
+  <!-- ===== SCORING ===== -->
+  <sc-if value="{{ isScore }}" hint-placeholder-val="{{ false }}">
+    <div style="margin:4px 12px 0;background:#1F3399;color:#fff;border-radius:20px;padding:12px 16px;flex:none">
+      <div style="font-size:12px;color:#C5CEF0;font-weight:600;letter-spacing:.03em">{{ batTeam }} · INNINGS {{ inningsNo }}</div>
+      <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-top:4px">
+        <div style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:40px;line-height:1">{{ score }}</div>
+        <div style="font-size:19px;font-weight:700">{{ overs }} <span style="font-size:13px;font-weight:500;color:#C5CEF0">/ {{ maxOvers }} ov</span></div>
+      </div>
+      <div style="display:flex;gap:16px;margin-top:6px;font-size:13px;color:#C5CEF0"><div>CRR <b style="color:#fff">{{ crr }}</b></div><div>Left <b style="color:#fff">{{ ballsLeft }}</b></div><div>Extras <b style="color:#fff">{{ extras }}</b></div></div>
+      <sc-if value="{{ hasTarget }}" hint-placeholder-val="{{ false }}">
+        <div style="margin-top:8px;padding-top:8px;border-top:1px solid #4A5DB5;font-size:13px;font-weight:600;color:#FFD54A">{{ targetLine }}</div>
+      </sc-if>
+    </div>
+
+    <div style="margin:8px 12px 0;background:#fff;border-radius:16px;padding:4px 14px 6px;flex:none">
+      <div style="display:flex;align-items:center;padding:6px 0 2px;font-size:11px;font-weight:600;letter-spacing:.05em;color:#555E70">
+        <div style="flex:1;display:flex;align-items:center;gap:8px">BATTER
+          <button onClick="{{ swapBat }}" aria-label="Swap striker and non-striker" style="height:44px;margin:-14px 0;padding:0 12px 0 10px;border-radius:22px;border:0;background:transparent;color:#2A44B8;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:0">
+            <span style="width:28px;height:28px;border-radius:50%;background:#DDE4FF;display:flex;align-items:center;justify-content:center">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4"></path></svg>
+            </span>Swap
+          </button>
+        </div><div style="width:34px;text-align:right">R</div><div style="width:34px;text-align:right">B</div><div style="width:28px;text-align:right">4s</div><div style="width:28px;text-align:right">6s</div><div style="width:54px;text-align:right">SR</div>
+      </div>
+      <sc-for list="{{ batters }}" as="b" hint-placeholder-count="2">
+        <div style="display:flex;align-items:center;padding:7px 0;border-top:1px solid #E6E8EE">
+          <div style="flex:1;min-width:0;font-size:15px;font-weight:{{ b.w }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ b.name }}{{ b.star }}</div>
+          <div style="width:34px;text-align:right;font-size:16px;font-weight:700">{{ b.r }}</div>
+          <div style="width:34px;text-align:right;font-size:14px;color:#555E70">{{ b.b }}</div>
+          <div style="width:28px;text-align:right;font-size:14px;color:#555E70">{{ b.f }}</div>
+          <div style="width:28px;text-align:right;font-size:14px;color:#555E70">{{ b.s }}</div>
+          <div style="width:54px;text-align:right;font-size:14px;color:#555E70">{{ b.sr }}</div>
+        </div>
+      </sc-for>
+      <div style="display:flex;align-items:center;padding:7px 0 0;border-top:2px solid #151A2B">
+        <div style="flex:1;font-size:14px;font-weight:600">{{ bName }}</div>
+        <div style="font-size:13px;color:#555E70">{{ bFig }}</div>
+      </div>
+    </div>
+
+    <div style="margin:8px 12px 0;background:#fff;border-radius:16px;padding:8px 14px;flex:none">
+      <div style="font-size:11px;font-weight:600;letter-spacing:.05em;color:#555E70;margin-bottom:6px">{{ overLabel }}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;min-height:32px">
+        <sc-for list="{{ chips }}" as="c" hint-placeholder-count="6">
+          <div style="min-width:32px;height:32px;box-sizing:border-box;padding:0 8px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;background:{{ c.bg }};color:{{ c.fg }}">{{ c.t }}</div>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="margin:8px 12px 0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;opacity:{{ padOpacity }};flex:none">
+      <sc-for list="{{ keys }}" as="k" hint-placeholder-count="6">
+        <button onClick="{{ k.tap }}" style="height:54px;border-radius:12px;border:1.5px solid {{ k.bd }};background:{{ k.bg }};color:{{ k.fg }};font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:700;padding:0">{{ k.l }}</button>
+      </sc-for>
+    </div>
+    <div style="margin:6px 12px 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;opacity:{{ padOpacity }};flex:none">
+      <button onClick="{{ openWd }}" style="height:48px;border-radius:12px;border:1.5px solid #B7861A;background:#FFF4CC;color:#5C4300;font-size:14px;font-weight:700;padding:0">Wide</button>
+      <button onClick="{{ openNb }}" style="height:48px;border-radius:12px;border:1.5px solid #B7861A;background:#FFF4CC;color:#5C4300;font-size:14px;font-weight:700;padding:0">No ball</button>
+      <button onClick="{{ openBye }}" style="height:48px;border-radius:12px;border:1.5px solid #CBD0DA;background:#fff;color:#151A2B;font-size:14px;font-weight:600;padding:0">Bye</button>
+      <button onClick="{{ openLb }}" style="height:48px;border-radius:12px;border:1.5px solid #CBD0DA;background:#fff;color:#151A2B;font-size:14px;font-weight:600;padding:0">Leg bye</button>
+    </div>
+    <div style="margin:6px 12px 0;display:flex;gap:6px;flex:none">
+      <button onClick="{{ openW }}" style="flex:2;height:50px;border-radius:12px;border:0;background:#B42318;color:#fff;font-size:16px;font-weight:700;opacity:{{ padOpacity }}">Wicket</button>
+      <button onClick="{{ undo }}" style="flex:1;height:50px;border-radius:12px;border:1.5px solid #2A44B8;background:#fff;color:#2A44B8;font-size:15px;font-weight:700">Undo</button>
+    </div>
+    <div style="margin:4px 12px 0;display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none">
+      <div style="font-size:12px;color:#555E70;min-width:0;flex:1">{{ lastW }}</div>
+      <button onClick="{{ endEarly }}" style="height:44px;padding:0 12px;border:0;background:transparent;color:#B42318;font-size:13px;font-weight:700;flex:none">{{ endLabel }}</button>
+    </div>
+  </sc-if>
+
+  <!-- ===== SCORECARD ===== -->
+  <sc-if value="{{ isCard }}" hint-placeholder-val="{{ false }}">
+    <div style="flex:1 0 auto;overflow:visible;padding:4px 12px 0">
+      <sc-if value="{{ resultShow }}" hint-placeholder-val="{{ false }}">
+        <div style="background:#1F3399;color:#FFD54A;border-radius:14px;padding:12px 14px;font-size:15px;font-weight:700;margin-bottom:10px">{{ resultText }}</div>
+      </sc-if>
+      <div style="display:flex;gap:4px;background:#E6E8EE;border-radius:12px;padding:4px">
+        <button onClick="{{ cardA }}" style="flex:1;min-width:0;height:36px;border:0;border-radius:9px;background:{{ cardABg }};color:#151A2B;font-size:13px;font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:0 6px">{{ cardNameA }}</button>
+        <button onClick="{{ cardB }}" style="flex:1;min-width:0;height:36px;border:0;border-radius:9px;background:{{ cardBBg }};color:#151A2B;font-size:13px;font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:0 6px">{{ cardNameB }}</button>
+      </div>
+
+      <div style="margin-top:10px;background:#fff;border-radius:16px;padding:6px 14px 4px">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0 6px">
+          <div style="font-size:16px;font-weight:700">{{ cTeam }}</div>
+          <div style="font-size:16px;font-weight:700">{{ cScore }} <span style="font-size:12px;font-weight:500;color:#555E70">({{ cOvers }} ov)</span></div>
+        </div>
+        <div style="display:flex;align-items:center;padding:6px 0;font-size:11px;font-weight:600;letter-spacing:.05em;color:#555E70;background:#E6E8EE;margin:0 -14px;padding-left:14px;padding-right:14px">
+          <div style="flex:1">BATTER</div><div style="width:34px;text-align:right">R</div><div style="width:34px;text-align:right">B</div><div style="width:28px;text-align:right">4s</div><div style="width:28px;text-align:right">6s</div><div style="width:54px;text-align:right">SR</div>
+        </div>
+        <sc-for list="{{ cBat }}" as="b" hint-placeholder-count="4">
+          <div style="display:flex;align-items:center;padding:9px 0;border-top:1px solid #E6E8EE">
+            <div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:600">{{ b.name }}</div><div style="font-size:12px;color:{{ b.oc }};margin-top:1px">{{ b.how }}</div></div>
+            <div style="width:34px;text-align:right;font-size:16px;font-weight:700">{{ b.r }}</div>
+            <div style="width:34px;text-align:right;font-size:14px;color:#555E70">{{ b.b }}</div>
+            <div style="width:28px;text-align:right;font-size:14px;color:#555E70">{{ b.f }}</div>
+            <div style="width:28px;text-align:right;font-size:14px;color:#555E70">{{ b.s }}</div>
+            <div style="width:54px;text-align:right;font-size:14px;color:#555E70">{{ b.sr }}</div>
+          </div>
+        </sc-for>
+        <div style="display:flex;align-items:center;padding:10px 0;border-top:1px solid #151A2B;font-size:14px"><div style="flex:1"><b>Extras</b> <span style="color:#555E70">{{ cExtras }}</span></div><b>{{ cExtrasN }}</b></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;background:#E3E8FA;margin:0 -14px;padding-left:14px;padding-right:14px;color:#1F3399"><b>TOTAL</b><b style="font-size:15px">{{ cScore }} · {{ cOvers }} Ov (RR: {{ cRR }})</b></div>
+        <sc-if value="{{ cDnbShow }}" hint-placeholder-val="{{ false }}">
+          <div style="padding:10px 0;font-size:13px;line-height:1.5"><b>Did not bat</b> <span style="color:#555E70">{{ cDnb }}</span></div>
+        </sc-if>
+      </div>
+
+      <div style="margin-top:10px;background:#fff;border-radius:16px;padding:6px 14px 4px">
+        <div style="display:flex;align-items:center;padding:8px 0 6px;font-size:11px;font-weight:600;letter-spacing:.05em;color:#555E70">
+          <div style="flex:1">BOWLING</div><div style="width:36px;text-align:right">O</div><div style="width:30px;text-align:right">M</div><div style="width:36px;text-align:right">R</div><div style="width:30px;text-align:right">W</div><div style="width:52px;text-align:right">Econ</div>
+        </div>
+        <sc-for list="{{ cBowl }}" as="w" hint-placeholder-count="3">
+          <div style="display:flex;align-items:center;padding:10px 0;border-top:1px solid #E6E8EE">
+            <div style="flex:1;min-width:0;font-size:15px;font-weight:600">{{ w.name }}</div>
+            <div style="width:36px;text-align:right;font-size:14px;color:#555E70">{{ w.o }}</div>
+            <div style="width:30px;text-align:right;font-size:14px;color:#555E70">{{ w.m }}</div>
+            <div style="width:36px;text-align:right;font-size:14px;color:#555E70">{{ w.r }}</div>
+            <div style="width:30px;text-align:right;font-size:16px;font-weight:700;color:#B42318">{{ w.w }}</div>
+            <div style="width:52px;text-align:right;font-size:14px;color:#555E70">{{ w.e }}</div>
+          </div>
+        </sc-for>
+      </div>
+
+      <sc-if value="{{ cFowShow }}" hint-placeholder-val="{{ false }}">
+        <div style="margin-top:10px;background:#fff;border-radius:16px;padding:12px 14px 6px">
+          <div style="font-size:11px;font-weight:600;letter-spacing:.05em;color:#555E70;margin-bottom:6px">FALL OF WICKETS</div>
+          <sc-for list="{{ cFow }}" as="f" hint-placeholder-count="3">
+            <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #E6E8EE">
+              <div style="width:54px;font-size:14px;font-weight:700;color:#B42318">{{ f.k }}</div>
+              <div style="flex:1;font-size:14px;font-weight:500">{{ f.n }}</div>
+              <div style="font-size:13px;color:#555E70">{{ f.o }} ov</div>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+      <div style="height:20px"></div>
+    </div>
+    <div style="padding:12px 12px 140px;background:#fff;border-top:1px solid #E1E4EA;flex:none;display:flex;flex-wrap:wrap;gap:8px">
+      <button onClick="{{ exportPdf }}" style="flex:1 1 100%;height:50px;border-radius:14px;border:0;background:#1F3399;color:#fff;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"></path></svg>Export scorecard as PDF</button>
+      <div style="flex:1 1 100%;font-size:12px;color:#555E70;text-align:center;min-height:0">{{ pdfMsg }}</div>
+      <sc-if value="{{ canResume }}" hint-placeholder-val="{{ true }}">
+        <button onClick="{{ goScore }}" style="flex:1;height:50px;border-radius:14px;border:1.5px solid #2A44B8;background:#fff;color:#2A44B8;font-size:15px;font-weight:700">Back to scoring</button>
+      </sc-if>
+      <button onClick="{{ goHome }}" style="flex:1;height:50px;border-radius:14px;border:0;background:#2A44B8;color:#fff;font-size:15px;font-weight:700">Home</button>
+    </div>
+  </sc-if>
+
+  <!-- ===== grid sheet (extras, wicket, fielder, new batter, new bowler) ===== -->
+  <sc-if value="{{ sheetOpen }}" hint-placeholder-val="{{ false }}">
+    <div style="position:fixed;left:0;right:0;top:0;bottom:0;z-index:50;background:rgba(21,26,43,.5);display:flex;flex-direction:column;justify-content:flex-start;padding:72px 12px 0;box-sizing:border-box">
+      <button aria-label="Close" onClick="{{ closeSheet }}" style="position:absolute;left:0;right:0;top:0;bottom:0;width:100%;border:0;background:transparent"></button>
+      <div style="background:#fff;position:relative;border-radius:22px;padding:16px 14px 18px;max-height:58vh;overflow:auto">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+          <div style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:18px">{{ sheetTitle }}</div>
+          <sc-if value="{{ sheetCancel }}" hint-placeholder-val="{{ true }}">
+            <button onClick="{{ closeSheet }}" style="height:40px;padding:0 12px;border:0;background:transparent;color:#2A44B8;font-size:15px;font-weight:600">Cancel</button>
+          </sc-if>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+          <sc-for list="{{ opts }}" as="o" hint-placeholder-count="6">
+            <button onClick="{{ o.tap }}" style="min-height:50px;border-radius:12px;border:1.5px solid {{ o.bd }};background:{{ o.bg }};color:{{ o.fg }};font-size:15px;font-weight:600;padding:6px 8px">{{ o.l }}</button>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- ===== opening players panel ===== -->
+  <sc-if value="{{ openPanel }}" hint-placeholder-val="{{ false }}">
+    <div style="position:fixed;left:0;right:0;top:0;bottom:0;z-index:50;background:rgba(21,26,43,.5);display:flex;flex-direction:column;justify-content:flex-start;padding:72px 12px 0;box-sizing:border-box">
+      <div style="background:#fff;position:relative;border-radius:22px;padding:16px 14px 18px;max-height:62vh;overflow:auto">
+        <div style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:18px">Start innings</div>
+        <div style="font-size:13px;color:#555E70;margin-top:2px">{{ openSub }}</div>
+        <div style="display:flex;flex-direction:column;gap:10px;margin-top:14px">
+          <div>
+            <div style="font-size:12px;font-weight:600;color:#555E70;margin-bottom:5px">Striker</div>
+            <button onClick="{{ pickOs }}" style="width:100%;height:48px;border-radius:12px;border:1.5px solid #CBD0DA;background:#fff;color:#151A2B;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-size:16px;font-weight:600"><span>{{ oS }}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#555E70" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+          </div>
+          <div>
+            <div style="font-size:12px;font-weight:600;color:#555E70;margin-bottom:5px">Non-striker</div>
+            <button onClick="{{ pickOn }}" style="width:100%;height:48px;border-radius:12px;border:1.5px solid #CBD0DA;background:#fff;color:#151A2B;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-size:16px;font-weight:600"><span>{{ oN }}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#555E70" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+          </div>
+          <div>
+            <div style="font-size:12px;font-weight:600;color:#555E70;margin-bottom:5px">Opening bowler</div>
+            <button onClick="{{ pickOb }}" style="width:100%;height:48px;border-radius:12px;border:1.5px solid #CBD0DA;background:#fff;color:#151A2B;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-size:16px;font-weight:600"><span>{{ oB }}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#555E70" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+          </div>
+        </div>
+        <button onClick="{{ beginInnings }}" style="margin-top:16px;width:100%;height:52px;border-radius:14px;border:0;background:#2A44B8;color:#fff;font-size:16px;font-weight:700;opacity:{{ beginOpacity }}">Start scoring</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- ===== innings complete panel ===== -->
+  <sc-if value="{{ donePanel }}" hint-placeholder-val="{{ false }}">
+    <div style="position:fixed;left:0;right:0;top:0;bottom:0;z-index:50;background:rgba(21,26,43,.5);display:flex;flex-direction:column;justify-content:flex-start;padding:72px 12px 0;box-sizing:border-box">
+      <div style="background:#fff;position:relative;border-radius:22px;padding:18px 14px 18px;max-height:62vh;overflow:auto">
+        <div style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:20px">{{ doneTitle }}</div>
+        <div style="font-size:15px;color:#151A2B;margin-top:6px;font-weight:600">{{ doneLine }}</div>
+        <div style="font-size:13px;color:#555E70;margin-top:4px">{{ doneSub }}</div>
+        <sc-if value="{{ canNext }}" hint-placeholder-val="{{ false }}">
+          <button onClick="{{ nextInnings }}" style="margin-top:16px;width:100%;height:52px;border-radius:14px;border:0;background:#2A44B8;color:#fff;font-size:16px;font-weight:700">Start second innings</button>
+        </sc-if>
+        <sc-if value="{{ canEnd }}" hint-placeholder-val="{{ false }}">
+          <button onClick="{{ endGame }}" style="margin-top:16px;width:100%;height:52px;border-radius:14px;border:0;background:#1F7A3E;color:#fff;font-size:16px;font-weight:700">End game</button>
+        </sc-if>
+        <button onClick="{{ goCard }}" style="margin-top:10px;width:100%;height:50px;border-radius:14px;border:1.5px solid #2A44B8;background:#fff;color:#2A44B8;font-size:15px;font-weight:700">View scorecard</button>
+        <button onClick="{{ undo }}" style="margin-top:6px;width:100%;height:44px;border:0;background:transparent;color:#555E70;font-size:14px;font-weight:600">Undo last ball</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- ===== picker ===== -->
+  <sc-if value="{{ pickerOpen }}" hint-placeholder-val="{{ false }}">
+    <div style="position:fixed;left:0;right:0;top:0;bottom:0;z-index:50;background:rgba(21,26,43,.55);display:flex;flex-direction:column;justify-content:flex-start;padding:72px 12px 0;box-sizing:border-box">
+      <button aria-label="Close" onClick="{{ closePicker }}" style="position:absolute;left:0;right:0;top:0;bottom:0;width:100%;border:0;background:transparent"></button>
+      <div style="background:#fff;position:relative;border-radius:22px;padding:16px 14px 12px;max-height:58vh;overflow:auto">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+          <div style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:18px">{{ pickerTitle }}</div>
+          <button onClick="{{ closePicker }}" style="height:40px;padding:0 12px;border:0;background:transparent;color:#2A44B8;font-size:15px;font-weight:600">Cancel</button>
+        </div>
+        <sc-for list="{{ pickOpts }}" as="o" hint-placeholder-count="5">
+          <button onClick="{{ o.tap }}" style="width:100%;min-height:52px;border:0;border-top:1px solid #E6E8EE;background:transparent;color:#151A2B;display:flex;align-items:center;justify-content:space-between;text-align:left;font-size:16px;font-weight:{{ o.w }};padding:0 4px">
+            <span>{{ o.l }}</span>
+            <span style="color:#2A44B8;font-weight:700">{{ o.mark }}</span>
+          </button>
+        </sc-for>
+        <sc-if value="{{ pickEmpty }}" hint-placeholder-val="{{ false }}">
+          <div style="padding:14px 4px;font-size:14px;color:#555E70">Nothing to choose from yet.</div>
+        </sc-if>
+      </div>
+    </div>
+  </sc-if>
+
+</div>
+</template>
+<script>
+/* ---------- storage: account database (private per viewer) with a device-local mirror ---------- */
+var store = {
+  onStatus: function () {},
+  K1: "cricket-scorer-teams", K2: "cricket-scorer-matches",
+  read: function (k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } },
+  write: function (k, v) {
+    try { localStorage.setItem(k, JSON.stringify(v)); return true; }
+    catch (e) { this.onStatus("Could not save on this phone (storage full or blocked). Use Export backup now."); return false; }
+  },
+  load: async function () {
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+    return { teams: this.read(this.K1) || [], history: this.read(this.K2) || [], status: "Saved on this phone after every change. Use Export backup now and then." };
+  },
+  saveTeams: function (teams) { this.write(this.K1, teams); },
+  writeMatch: function () {},
+  saveMatch: function (m, history) { this.write(this.K2, history); },
+  deleteMatch: function (id, history) { this.write(this.K2, history); },
+  flushAll: function () {}
+};
+
+/* ---------- tiny component runtime ---------- */
+class DCLogic {
+  constructor() { this.props = {}; this._sched = false; this._prev = null; }
+  setState(patch) {
+    if (typeof patch === "function") patch = patch(this.state);
+    if (!this._prev) this._prev = this.state;
+    this.state = Object.assign({}, this.state, patch);
+    if (this._sched) return;
+    this._sched = true;
+    var self = this;
+    Promise.resolve().then(function () {
+      self._sched = false;
+      var prev = self._prev; self._prev = null;
+      if (self.componentDidUpdate) self.componentDidUpdate(prev);
+      self.flush();
+    });
+  }
+}
+
+/* ---------- template engine: turns the x-dc style markup into HTML, then patches the live DOM ---------- */
+var HOLE = /\{\{\s*([^}]+?)\s*\}\}/g;
+var WHOLE = /^\{\{\s*([^}]+?)\s*\}\}$/;
+var VOID = { input: 1, br: 1, img: 1, hr: 1 };
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+function lookup(path, scopes) {
+  path = path.trim();
+  if (path === "true") return true;
+  if (path === "false") return false;
+  var parts = path.split(".");
+  for (var i = scopes.length - 1; i >= 0; i--) {
+    var s = scopes[i];
+    if (s && Object.prototype.hasOwnProperty.call(s, parts[0])) {
+      var v = s[parts[0]];
+      for (var k = 1; k < parts.length && v != null; k++) v = v[parts[k]];
+      return v;
+    }
+  }
+  return undefined;
+}
+function attrValue(val, scopes) {
+  var w = val.match(WHOLE);
+  if (w) return lookup(w[1], scopes);
+  return val.replace(HOLE, function (m, p) { var v = lookup(p, scopes); return v == null ? "" : v; });
+}
+function emitChildren(node, scopes, ctx) {
+  var out = "";
+  for (var c = node.firstChild; c; c = c.nextSibling) out += emit(c, scopes, ctx);
+  return out;
+}
+function emit(node, scopes, ctx) {
+  if (node.nodeType === 3) return esc(node.nodeValue.replace(HOLE, function (m, p) { var v = lookup(p, scopes); return v == null ? "" : String(v); }));
+  if (node.nodeType !== 1) return "";
+  var tag = node.tagName.toLowerCase();
+  if (tag === "sc-if") return attrValue(node.getAttribute("value") || "", scopes) ? emitChildren(node, scopes, ctx) : "";
+  if (tag === "sc-for") {
+    var list = attrValue(node.getAttribute("list") || "", scopes) || [];
+    var as = node.getAttribute("as");
+    var out = "";
+    for (var i = 0; i < list.length; i++) { var sc = {}; sc[as] = list[i]; sc.$index = i; out += emitChildren(node, scopes.concat([sc]), ctx); }
+    return out;
+  }
+  var attrs = "", handlers = null;
+  for (var j = 0; j < node.attributes.length; j++) {
+    var a = node.attributes[j];
+    if (a.name.indexOf("hint-") === 0) continue;
+    if (/^on(click|input|change)$/.test(a.name)) {
+      var w = a.value.match(WHOLE);
+      var fn = w ? lookup(w[1], scopes) : null;
+      if (typeof fn === "function") { handlers = handlers || {}; handlers[a.name.slice(2)] = fn; }
+      continue;
+    }
+    var v = attrValue(a.value, scopes);
+    if (v == null) v = "";
+    attrs += " " + a.name + '="' + esc(v) + '"';
+  }
+  if (handlers) { ctx.h.push(handlers); attrs += ' data-h="' + (ctx.h.length - 1) + '"'; }
+  if (VOID[tag]) return "<" + tag + attrs + ">";
+  return "<" + tag + attrs + ">" + emitChildren(node, scopes, ctx) + "</" + tag + ">";
+}
+function morph(from, to) {
+  if (to.nodeType === 1) {
+    var k, at;
+    var fa = Array.prototype.slice.call(from.attributes);
+    for (k = 0; k < fa.length; k++) if (!to.hasAttribute(fa[k].name)) from.removeAttribute(fa[k].name);
+    var ta = to.attributes;
+    for (k = 0; k < ta.length; k++) { at = ta[k]; if (from.getAttribute(at.name) !== at.value) from.setAttribute(at.name, at.value); }
+    if (from.tagName === "INPUT" && from !== document.activeElement) from.value = to.getAttribute("value") || "";
+  }
+  var n = Math.max(from.childNodes.length, to.childNodes.length);
+  for (var i = 0; i < n; i++) {
+    var f = from.childNodes[i], t = to.childNodes[i];
+    if (!t) { while (from.childNodes.length > to.childNodes.length) from.removeChild(from.lastChild); break; }
+    if (!f) { from.appendChild(t.cloneNode(true)); continue; }
+    if (f.nodeType !== t.nodeType || (f.nodeType === 1 && f.nodeName !== t.nodeName)) { from.replaceChild(t.cloneNode(true), f); continue; }
+    if (f.nodeType === 3) { if (f.nodeValue !== t.nodeValue) f.nodeValue = t.nodeValue; continue; }
+    if (f.nodeType === 1) morph(f, t);
+  }
+}
+function mount(comp, root, tpl) {
+  var handlers = [];
+  function render() {
+    var ctx = { h: [] };
+    var vals = comp.renderVals();
+    var html = emitChildren(tpl.content, [vals], ctx);
+    handlers = ctx.h;
+    var t = document.createElement("template");
+    t.innerHTML = html;
+    morph(root, t.content);
+  }
+  comp.flush = render;
+  ["click", "input", "change"].forEach(function (type) {
+    root.addEventListener(type, function (e) {
+      var el = e.target;
+      while (el && el !== root) {
+        if (el.getAttribute && el.getAttribute("data-h") !== null) {
+          var hs = handlers[+el.getAttribute("data-h")];
+          if (hs && hs[type]) { hs[type](e); return; }
+        }
+        el = el.parentNode;
+      }
+    });
+  });
+  render();
+  if (comp.componentDidMount) comp.componentDidMount();
+}
+
+class Component extends DCLogic {
+  state = {
+    screen: "home", teams: [], editId: null, nt: "", np: "", confirmDel: false,
+    setup: { a: null, b: null, overs: 20, tab: 0, xi: [[], []], toss: 0, elect: 0 },
+    match: null, mode: null, pw: null, picker: null, open: { s: "", n: "", b: "" }, cardTab: 0, pdfMsg: "", backupMsg: "", history: [], confirmMatch: null, confirmEnd: false, saveStatus: "Loading your saved teams and matches..."
+  };
+  componentDidMount() {
+    store.onStatus = (s) => this.setState({ saveStatus: s });
+    store.load().then((r) => {
+      const history = r.history.slice().sort((x, y) => (y.savedAt || 0) - (x.savedAt || 0));
+      const cur = history.find((x) => this.resultText(x) === "") || null;
+      this.setState({ teams: r.teams, history, match: cur, saveStatus: r.status });
+    });
+  }
+  componentDidUpdate(prev) {
+    const m = this.state.match;
+    if (m && m.id && prev.match !== m) {
+      const now = Date.now();
+      const saved = Object.assign({}, m, { savedAt: now });
+      const exists = this.state.history.some((x) => x.id === m.id);
+      const history = exists ? this.state.history.map((x) => x.id === m.id ? saved : x) : [saved].concat(this.state.history);
+      this.setState({ history });
+      store.saveMatch(saved, history);
+    }
+  }
+  removeMatch(id) {
+    const history = this.state.history.filter((x) => x.id !== id);
+    this.setState({ history });
+    store.deleteMatch(id, history);
+  }
+  saveTeams(teams) {
+    this.setState({ teams });
+    store.saveTeams(teams);
+  }
+
+  /* ---------- scoring engine: replay an innings from its events ---------- */
+  compute(ev, bat, bowl, overs, target) {
+    const st = {}, order = [], bw = {}, border = [];
+    let s = "", n = "", cb = "", runs = 0, wk = 0, balls = 0, cur = [], ovR = 0, reset = false, needBowl = false, pendingOut = "", opened = false, last = "";
+    const ex = { wd: 0, nb: 0, b: 0, lb: 0 }, fow = [];
+    const oStr = (b) => Math.floor(b / 6) + "." + (b % 6);
+    const eb = (p) => { if (!st[p]) { st[p] = { r: 0, b: 0, f: 0, s: 0, out: false, how: "" }; order.push(p); } };
+    const ew = (p) => { if (!bw[p]) { bw[p] = { b: 0, r: 0, w: 0, m: 0 }; border.push(p); } };
+    const swap = () => { const t = s; s = n; n = t; };
+    const lim = overs * 6;
+    const over = () => wk >= bat.length - 1 || balls >= lim || (target != null && runs >= target);
+    for (const e of ev) {
+      if (e.k === "open") { s = e.s; n = e.n; cb = e.b; eb(s); eb(n); ew(cb); opened = true; continue; }
+      if (e.k === "newbat") { eb(e.p); if (s === pendingOut) s = e.p; else n = e.p; pendingOut = ""; continue; }
+      if (e.k === "newbowl") { cb = e.p; ew(cb); needBowl = false; if (reset) { cur = []; reset = false; } continue; }
+      if (e.k === "swap") { swap(); continue; }
+      if (reset) { cur = []; reset = false; }
+      const B = bw[cb];
+      const r0 = B.r;
+      let legal = false, odd = 0, lab = "";
+      if (e.k === "run") { st[s].r += e.r; st[s].b++; if (e.r === 4) st[s].f++; if (e.r === 6) st[s].s++; runs += e.r; B.r += e.r; legal = true; odd = e.r % 2; lab = String(e.r); }
+      else if (e.k === "wd") { const t = 1 + e.x; runs += t; ex.wd += t; B.r += t; odd = e.x % 2; lab = "Wd" + (e.x ? "+" + e.x : ""); }
+      else if (e.k === "nb") { runs += 1 + e.x; ex.nb += 1; st[s].r += e.x; st[s].b++; if (e.x === 4) st[s].f++; if (e.x === 6) st[s].s++; B.r += 1 + e.x; odd = e.x % 2; lab = "Nb" + (e.x ? "+" + e.x : ""); }
+      else if (e.k === "bye" || e.k === "lb") { runs += e.r; if (e.k === "bye") ex.b += e.r; else ex.lb += e.r; st[s].b++; legal = true; odd = e.r % 2; lab = (e.k === "bye" ? "B" : "Lb") + e.r; }
+      else if (e.k === "w") {
+        st[s].b++; wk++; legal = true; lab = "W";
+        const out = e.who === "n" ? n : s;
+        const f = e.f || "?";
+        const txt = { bowled: "b " + cb, lbw: "lbw b " + cb, caught: (f === cb ? "c & b " + cb : "c " + f + " b " + cb), stumped: "st " + f + " b " + cb, hitwicket: "hit wicket b " + cb, runout: "run out (" + f + ")" }[e.type];
+        st[out].out = true; st[out].how = txt;
+        if (e.type !== "runout") B.w++;
+        last = "Last wicket: " + out + " " + txt + " " + st[out].r + " (" + st[out].b + ")";
+        fow.push({ k: runs + "-" + wk, n: out, o: oStr(balls + 1) });
+        if (wk < bat.length - 1) pendingOut = out;
+      }
+      if (odd) swap();
+      ovR += B.r - r0;
+      if (legal) { B.b++; balls++; if (balls % 6 === 0) { if (ovR === 0) B.m++; ovR = 0; swap(); reset = true; if (!over()) needBowl = true; } }
+      cur.push(lab);
+    }
+    const done = opened && over();
+    const pending = !opened ? "open" : (pendingOut && !done) ? "newbat" : (needBowl && !done) ? "newbowl" : null;
+    return { st, order, bw, border, runs, wk, balls, ex, cur, fow, s, n, cb, pending, pendingOut, done, last, opened, oStr };
+  }
+  ctx(m, i) {
+    const bt = m.bat[i];
+    const batXI = m.xi[bt], bowlXI = m.xi[1 - bt];
+    let target = null;
+    if (i === 1) target = this.compute(m.inns[0], m.xi[m.bat[0]], m.xi[1 - m.bat[0]], m.overs, null).runs + 1;
+    const c = this.compute(m.inns[i], batXI, bowlXI, m.overs, target);
+    return { bt, batXI, bowlXI, target, c };
+  }
+  push(ev) {
+    const m = this.state.match;
+    const inns = m.inns.map((x, j) => j === m.cur ? x.concat([ev]) : x);
+    this.setState({ match: Object.assign({}, m, { inns }), mode: null, pw: null, confirmEnd: false });
+  }
+  commitBall(ev) {
+    const m = this.state.match;
+    const x = this.ctx(m, m.cur);
+    if (x.c.done || x.c.pending) return;
+    this.push(ev);
+  }
+  undo() {
+    const m = this.state.match;
+    let ev = m.inns[m.cur].slice();
+    while (ev.length && (ev[ev.length - 1].k === "newbat" || ev[ev.length - 1].k === "newbowl")) ev.pop();
+    if (ev.length) ev.pop();
+    const inns = m.inns.map((x, j) => j === m.cur ? ev : x);
+    this.setState({ match: Object.assign({}, m, { inns }), mode: null, pw: null });
+  }
+  resultText(m) {
+    const r = this.resultNatural(m);
+    return r || (m.ended ? "Match ended early" : "");
+  }
+  resultNatural(m) {
+    const a = this.ctx(m, 0), b = this.ctx(m, 1);
+    if (!a.c.done) return "";
+    if (!b.c.opened || !b.c.done) return "";
+    const n0 = m.names[m.bat[0]], n1 = m.names[m.bat[1]];
+    if (b.c.runs >= b.target) return n1 + " won by " + (b.batXI.length - 1 - b.c.wk) + " wicket" + ((b.batXI.length - 1 - b.c.wk) === 1 ? "" : "s");
+    if (b.c.runs === a.c.runs) return "Match tied";
+    return n0 + " won by " + (a.c.runs - b.c.runs) + " run" + ((a.c.runs - b.c.runs) === 1 ? "" : "s");
+  }
+
+  pdfLines(m) {
+    const L = [];
+    const pad = (s, n) => { s = String(s); return s.length >= n ? s.slice(0, n) : s + " ".repeat(n - s.length); };
+    const rp = (s, n) => { s = String(s); return s.length >= n ? s.slice(-n) : " ".repeat(n - s.length) + s; };
+    const add = (t, b, sz, gap) => L.push({ t: t, b: !!b, sz: sz || 9, gap: gap || 0 });
+    add(m.names[0] + " vs " + m.names[1], true, 16, 0);
+    add(m.overs + " overs a side", false, 9, 2);
+    const rt = this.resultText(m);
+    if (rt) add(rt, true, 11, 4);
+    add("Generated " + new Date().toLocaleString(), false, 8, 2);
+    for (let i = 0; i < 2; i++) {
+      const x = this.ctx(m, i), c = x.c;
+      if (!c.opened) continue;
+      add("", false, 6, 8);
+      add("INNINGS " + (i + 1) + ": " + m.names[x.bt] + "   " + c.runs + "/" + c.wk + " (" + c.oStr(c.balls) + " ov)", true, 12, 4);
+      if (x.target != null) add("Target " + x.target, false, 9, 0);
+      add(pad("BATTER", 22) + " " + pad("DISMISSAL", 34) + " " + rp("R", 4) + rp("B", 4) + rp("4s", 4) + rp("6s", 4) + rp("SR", 8), true, 9, 6);
+      c.order.forEach((p) => {
+        const q = c.st[p];
+        add(pad(p, 22) + " " + pad(q.out ? q.how : "not out", 34) + " " + rp(q.r, 4) + rp(q.b, 4) + rp(q.f, 4) + rp(q.s, 4) + rp(q.b ? (q.r * 100 / q.b).toFixed(2) : "0.00", 8));
+      });
+      const ex = c.ex, parts = [];
+      if (ex.b) parts.push("b " + ex.b);
+      if (ex.lb) parts.push("lb " + ex.lb);
+      if (ex.nb) parts.push("nb " + ex.nb);
+      if (ex.wd) parts.push("wd " + ex.wd);
+      add("Extras " + (ex.wd + ex.nb + ex.b + ex.lb) + (parts.length ? " (" + parts.join(", ") + ")" : ""), false, 9, 6);
+      add("TOTAL " + c.runs + "/" + c.wk + "  " + c.oStr(c.balls) + " ov  RR " + (c.balls ? (c.runs * 6 / c.balls).toFixed(2) : "0.00"), true, 10, 2);
+      const dnb = x.batXI.filter((p) => c.order.indexOf(p) < 0);
+      if (dnb.length) add("Did not bat: " + dnb.join(", "), false, 9, 2);
+      add(pad("BOWLING", 22) + rp("O", 6) + rp("M", 4) + rp("R", 6) + rp("W", 5) + rp("Econ", 8), true, 9, 10);
+      c.border.forEach((p) => {
+        const q = c.bw[p];
+        add(pad(p, 22) + rp(c.oStr(q.b), 6) + rp(q.m, 4) + rp(q.r, 6) + rp(q.w, 5) + rp(q.b ? (q.r * 6 / q.b).toFixed(2) : "0.00", 8));
+      });
+      if (c.fow.length) {
+        add("FALL OF WICKETS", true, 9, 10);
+        c.fow.forEach((f) => add(pad(f.k, 8) + pad(f.n, 26) + f.o + " ov"));
+      }
+    }
+    return L;
+  }
+  buildPdf(lines) {
+    const W = 595, H = 842, M = 42;
+    const pages = [];
+    let cur = [], y = H - M;
+    const esc = (s) => String(s).replace(/[^\x20-\x7e]/g, "?").replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+    for (const l of lines) {
+      const h = l.sz * 1.45 + l.gap;
+      if (y - h < M) { pages.push(cur); cur = []; y = H - M; }
+      y -= h;
+      if (l.t) cur.push("BT /" + (l.b ? "F2" : "F1") + " " + l.sz + " Tf " + M + " " + y.toFixed(1) + " Td (" + esc(l.t) + ") Tj ET");
+    }
+    pages.push(cur);
+    const n = pages.length;
+    const kids = pages.map((_, i) => (5 + 2 * i) + " 0 R").join(" ");
+    const objs = [
+      "<< /Type /Catalog /Pages 2 0 R >>",
+      "<< /Type /Pages /Kids [" + kids + "] /Count " + n + " >>",
+      "<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>",
+      "<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold >>"
+    ];
+    pages.forEach((p, i) => {
+      const stream = p.join("\n");
+      objs.push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + W + " " + H + "] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents " + (6 + 2 * i) + " 0 R >>");
+      objs.push("<< /Length " + stream.length + " >>\nstream\n" + stream + "\nendstream");
+    });
+    let out = "%PDF-1.4\n";
+    const offs = [];
+    objs.forEach((o, i) => { offs.push(out.length); out += (i + 1) + " 0 obj\n" + o + "\nendobj\n"; });
+    const xref = out.length;
+    out += "xref\n0 " + (objs.length + 1) + "\n0000000000 65535 f \n";
+    offs.forEach((o) => { out += String(o).padStart(10, "0") + " 00000 n \n"; });
+    out += "trailer\n<< /Size " + (objs.length + 1) + " /Root 1 0 R >>\nstartxref\n" + xref + "\n%%EOF";
+    const bytes = new Uint8Array(out.length);
+    for (let i = 0; i < out.length; i++) bytes[i] = out.charCodeAt(i) & 255;
+    return bytes;
+  }
+  async saveFile(name, data, mime) {
+    const blob = new Blob([data], { type: mime });
+    const file = new File([blob], name, { type: mime });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return; }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }
+  async exportBackup() {
+    try {
+      const data = JSON.stringify({ app: "cricket-scorer", v: 1, exportedAt: new Date().toISOString(), teams: this.state.teams, matches: this.state.history }, null, 1);
+      const name = "cricket-scorer-backup-" + new Date().toISOString().slice(0, 10) + ".json";
+      await this.saveFile(name, data, "application/json");
+      this.setState({ backupMsg: "Backup saved: " + this.state.teams.length + " teams, " + this.state.history.length + " matches." });
+    } catch (e) {
+      this.setState({ backupMsg: e && (e.code === "declined" || e.name === "AbortError") ? "Save cancelled." : "Could not save the backup." });
+    }
+  }
+  importBackup() {
+    const inp = document.createElement("input");
+    inp.type = "file"; inp.accept = ".json,application/json";
+    inp.onchange = () => {
+      const f = inp.files && inp.files[0];
+      if (!f) return;
+      const rd = new FileReader();
+      rd.onload = () => this.applyBackup(String(rd.result));
+      rd.onerror = () => this.setState({ backupMsg: "Could not read that file." });
+      rd.readAsText(f);
+    };
+    inp.click();
+  }
+  applyBackup(text) {
+    let o;
+    try { o = JSON.parse(text); } catch (e) { this.setState({ backupMsg: "That file is not a valid backup." }); return; }
+    if (!o || o.app !== "cricket-scorer" || !Array.isArray(o.teams) || !Array.isArray(o.matches)) { this.setState({ backupMsg: "That file is not a Cricket Scorer backup." }); return; }
+    const teams = this.state.teams.slice();
+    let addedT = 0, addedM = 0;
+    o.teams.forEach((t) => { if (t && t.id && !teams.some((x) => x.id === t.id)) { teams.push(t); addedT++; } });
+    const history = this.state.history.slice(), changed = [];
+    o.matches.forEach((m) => {
+      if (!m || !m.id) return;
+      const i = history.findIndex((x) => x.id === m.id);
+      if (i < 0) { history.push(m); addedM++; changed.push(m); }
+      else if ((m.savedAt || 0) > (history[i].savedAt || 0)) { history[i] = m; changed.push(m); }
+    });
+    history.sort((x, y) => (y.savedAt || 0) - (x.savedAt || 0));
+    const patch = { teams, history, backupMsg: "Imported " + addedT + " new teams and " + addedM + " new matches. Nothing was overwritten or deleted." };
+    if (!this.state.match) { const cur = history.find((x) => this.resultText(x) === ""); if (cur) patch.match = cur; }
+    this.setState(patch);
+    store.saveTeams(teams);
+    changed.forEach((m) => store.saveMatch(m, history));
+  }
+  async exportPdf() {
+    const m = this.state.match;
+    if (!m) return;
+    let msg = "";
+    try {
+      const bytes = this.buildPdf(this.pdfLines(m));
+      const name = (m.names[0] + " vs " + m.names[1]).replace(/[^A-Za-z0-9]+/g, "-") + "-scorecard.pdf";
+      await this.saveFile(name, bytes, "application/pdf");
+      msg = "PDF saved.";
+    } catch (e) {
+      msg = e && (e.code === "declined" || e.name === "AbortError") ? "Save cancelled." : "Could not save the PDF.";
+    }
+    this.setState({ pdfMsg: msg });
+  }
+  renderVals() {
+    const S = this.state, sc = S.screen, m = S.match;
+    const ini = (n) => (n || "").trim().split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join("") || "?";
+    const num = (v) => parseInt(v, 10) || 0;
+    const T = (id) => S.teams.find(t => t.id === id);
+    const tn = (id) => (T(id) || {}).name || "Choose team";
+    const set = (patch) => this.setState(patch);
+    const go = (screen) => () => set({ screen, picker: null, mode: null });
+    const sr = (r, b) => b ? (r * 100 / b).toFixed(2) : "0.00";
+    const out = {};
+    out.saveStatus = S.saveStatus; out.backupMsg = S.backupMsg;
+    out.exportBackup = () => this.exportBackup(); out.importBackup = () => this.importBackup();
+    const et = T(S.editId);
+
+    /* chrome */
+    const titles = { home: "Cricket Scorer", teams: "Teams & players", team: (T(S.editId) || {}).name || "Team", setup: "New match", score: "Live scoring", card: "Scorecard", history: "Match history" };
+    out.title = sc === "home" ? "" : titles[sc];
+    out.showBack = sc !== "home";
+    out.back = () => {
+      if (sc === "team") {
+        if (et) this.saveTeams(S.teams.map(t => t.id === et.id ? Object.assign({}, t, { name: t.name.trim() || "Unnamed team", players: t.players.map(p => p.trim()).filter(Boolean) }) : t));
+        set({ screen: "teams", confirmDel: false });
+      }
+      else if (sc === "card") set({ screen: m ? "score" : "home" });
+      else set({ screen: "home" });
+    };
+    out.showRight = sc === "score";
+    out.rightLabel = "Scorecard";
+    out.rightTap = go("card");
+    out.isHome = sc === "home"; out.isTeams = sc === "teams"; out.isTeam = sc === "team"; out.isSetup = sc === "setup"; out.isScore = sc === "score"; out.isCard = sc === "card"; out.isHistory = sc === "history";
+    out.goSetup = go("setup"); out.goTeams = go("teams"); out.goScore = go("score"); out.goCard = go("card"); out.goHome = go("home");
+
+    /* home */
+    out.hasMatch = !!m && !m.ended;
+    out.canResume = !!m && !m.ended;
+    out.canEnd = !!m && m.cur === 1 && this.ctx(m, 1).c.done;
+    out.endLabel = S.confirmEnd ? "Tap again to end" : "End match";
+    out.endGame = () => { if (m) set({ match: Object.assign({}, m, { ended: true }), screen: "card", cardTab: 0, confirmEnd: false, mode: null, pw: null }); };
+    out.endEarly = () => { if (!m) return; if (!S.confirmEnd) { set({ confirmEnd: true }); return; } out.endGame(); };
+    out.goHistory = go("history");
+    out.historyLine = S.history.length ? S.history.length + " saved match" + (S.history.length === 1 ? "" : "es") : "No saved matches yet";
+    out.noHistory = S.history.length === 0;
+    out.historyRows = S.history.map((h) => {
+      const c0 = this.ctx(h, 0).c, c1 = this.ctx(h, 1).c;
+      const rt = this.resultText(h);
+      const confirm = S.confirmMatch === h.id;
+      return {
+        date: new Date(h.createdAt || h.savedAt || Date.now()).toLocaleDateString(),
+        overs: h.overs, title: h.names[0] + " vs " + h.names[1],
+        status: rt || ("In progress · innings " + (h.cur + 1)), sc: rt ? "#1F7A3E" : "#B7861A",
+        line: h.names[h.bat[0]] + " " + c0.runs + "/" + c0.wk + " (" + c0.oStr(c0.balls) + ")" + (c1.opened ? "  ·  " + h.names[h.bat[1]] + " " + c1.runs + "/" + c1.wk + " (" + c1.oStr(c1.balls) + ")" : ""),
+        open: () => set({ match: h, screen: "card", cardTab: 0, mode: null, pw: null, confirmMatch: null }),
+        delLabel: confirm ? "Tap again to delete" : "Delete",
+        delBg: confirm ? "#B42318" : "#FFFFFF", delFg: confirm ? "#FFFFFF" : "#B42318",
+        del: () => {
+          if (!confirm) { set({ confirmMatch: h.id }); return; }
+          this.removeMatch(h.id);
+          set({ confirmMatch: null, match: m && m.id === h.id ? null : m });
+        }
+      };
+    });
+    out.teamsLine = S.teams.length ? S.teams.length + " team" + (S.teams.length === 1 ? "" : "s") + " · " + S.teams.reduce((t, x) => t + x.players.length, 0) + " players" : "Add your teams and players";
+    if (m) {
+      out.matchTitle = m.names[0] + " vs " + m.names[1];
+      const c0 = this.ctx(m, 0).c, c1 = this.ctx(m, 1).c;
+      const rt = this.resultText(m);
+      out.matchLine = rt || (m.cur === 0 ? "Innings 1 · " + c0.runs + "/" + c0.wk + " (" + c0.oStr(c0.balls) + ")" : "Innings 2 · " + c1.runs + "/" + c1.wk + " (" + c1.oStr(c1.balls) + ")");
+    } else { out.matchTitle = ""; out.matchLine = ""; }
+
+    /* teams */
+    out.noTeams = S.teams.length === 0;
+    out.teamRows = S.teams.map(t => ({ name: t.name, count: t.players.length + " player" + (t.players.length === 1 ? "" : "s"), tap: () => set({ screen: "team", editId: t.id, confirmDel: false }) }));
+    out.nt = S.nt; out.setNt = (e) => set({ nt: e.target.value });
+    out.addTeam = () => { const nm = S.nt.trim(); if (!nm) return; this.saveTeams(S.teams.concat([{ id: "t" + Date.now(), name: nm, players: [] }])); set({ nt: "" }); };
+    out.loadSample = () => {
+      const mk = (nm, p) => ({ id: "s" + p, name: nm, players: Array.from({ length: 11 }, (_, i) => nm.split(" ").pop() + " Player " + (i + 1)) });
+      this.saveTeams([mk("Sample Team A", "a"), mk("Sample Team B", "b")]);
+    };
+
+    /* team detail */
+    const upd = (fn) => this.saveTeams(S.teams.map(t => t.id === et.id ? fn(t) : t));
+    out.playerRows = et ? et.players.map((p, i) => ({ n: p, ini: ini(p),
+      edit: (e) => upd(t => Object.assign({}, t, { players: t.players.map((q, j) => j === i ? e.target.value : q) })),
+      rm: () => upd(t => Object.assign({}, t, { players: t.players.filter((_, j) => j !== i) })) })) : [];
+    out.teamName = et ? et.name : "";
+    out.setTeamName = (e) => { if (et) upd(t => Object.assign({}, t, { name: e.target.value })); };
+    out.delLabel = S.confirmDel ? "Tap again to delete this team" : "Delete team";
+    out.delBg = S.confirmDel ? "#B42318" : "#FFFFFF"; out.delFg = S.confirmDel ? "#FFFFFF" : "#B42318";
+    out.delTeam = () => {
+      if (!et) return;
+      if (!S.confirmDel) { set({ confirmDel: true }); return; }
+      this.saveTeams(S.teams.filter(t => t.id !== et.id));
+      set({ confirmDel: false, screen: "teams", editId: null });
+    };
+    out.playerCount = et ? et.players.length + " player" + (et.players.length === 1 ? "" : "s") : "";
+    out.noPlayers = !et || et.players.length === 0;
+    out.np = S.np; out.setNp = (e) => set({ np: e.target.value });
+    out.addPlayer = () => { const nm = S.np.trim(); if (!nm || !et) return; this.saveTeams(S.teams.map(t => t.id === et.id ? Object.assign({}, t, { players: t.players.concat([nm]) }) : t)); set({ np: "" }); };
+
+    /* setup */
+    const su = S.setup;
+    const A = T(su.a), Bt = T(su.b);
+    out.fewTeams = S.teams.length < 2;
+    out.nameA = A ? A.name : "Choose team"; out.nameB = Bt ? Bt.name : "Choose team";
+    out.overs = su.overs;
+    out.decOvers = () => set({ setup: Object.assign({}, su, { overs: Math.max(1, su.overs - 1) }) });
+    out.incOvers = () => set({ setup: Object.assign({}, su, { overs: Math.min(50, su.overs + 1) }) });
+    out.pickTa = () => set({ picker: "ta" }); out.pickTb = () => set({ picker: "tb" });
+    const tabTeam = su.tab === 0 ? A : Bt;
+    const xiCur = su.xi[su.tab];
+    out.tabABg = su.tab === 0 ? "#FFFFFF" : "transparent"; out.tabBBg = su.tab === 1 ? "#FFFFFF" : "transparent";
+    out.tabA = () => set({ setup: Object.assign({}, su, { tab: 0 }) }); out.tabB = () => set({ setup: Object.assign({}, su, { tab: 1 }) });
+    const setXi = (list) => set({ setup: Object.assign({}, su, { xi: su.xi.map((x, k) => k === su.tab ? list : x) }) });
+    out.xiRows = tabTeam ? tabTeam.players.map(p => {
+      const on = xiCur.indexOf(p) >= 0;
+      return { n: p, on, bg: on ? "#2A44B8" : "#FFFFFF", bd: on ? "#2A44B8" : "#8A93A6", tick: on ? "#FFFFFF" : "transparent",
+        tap: () => { if (on) setXi(xiCur.filter(x => x !== p)); else if (xiCur.length < 11) setXi(tabTeam.players.filter(x => xiCur.indexOf(x) >= 0 || x === p)); } };
+    }) : [];
+    out.noXi = !tabTeam;
+    out.xiCount = tabTeam ? xiCur.length + " of 11 selected" + (tabTeam.players.length < 11 ? " · team has only " + tabTeam.players.length : "") : "";
+    out.xiColor = tabTeam && xiCur.length === 11 ? "#1F7A3E" : "#1F3399";
+    out.xiAll = () => { if (tabTeam) setXi(tabTeam.players.slice(0, 11)); };
+    const on = (c) => c ? "#2A44B8" : "#FFFFFF", fg = (c) => c ? "#FFFFFF" : "#2A44B8";
+    out.tossABg = on(su.toss === 0); out.tossAFg = fg(su.toss === 0); out.tossBBg = on(su.toss === 1); out.tossBFg = fg(su.toss === 1);
+    out.elBatBg = on(su.elect === 0); out.elBatFg = fg(su.elect === 0); out.elBowlBg = on(su.elect === 1); out.elBowlFg = fg(su.elect === 1);
+    out.tossA = () => set({ setup: Object.assign({}, su, { toss: 0 }) }); out.tossB = () => set({ setup: Object.assign({}, su, { toss: 1 }) });
+    out.elBat = () => set({ setup: Object.assign({}, su, { elect: 0 }) }); out.elBowl = () => set({ setup: Object.assign({}, su, { elect: 1 }) });
+    let hint = "";
+    if (!A || !Bt) hint = "Choose both teams.";
+    else if (su.a === su.b) hint = "Team A and Team B must be different.";
+    else if (A.players.length < 11) hint = A.name + " needs at least 11 players. Add more in Teams & players.";
+    else if (Bt.players.length < 11) hint = Bt.name + " needs at least 11 players. Add more in Teams & players.";
+    else if (su.xi[0].length !== 11) hint = "Select exactly 11 players for " + A.name + " (" + su.xi[0].length + " chosen).";
+    else if (su.xi[1].length !== 11) hint = "Select exactly 11 players for " + Bt.name + " (" + su.xi[1].length + " chosen).";
+    const canStart = !hint;
+    out.setupHint = hint; out.startOpacity = canStart ? "1" : "0.4";
+    out.startMatch = () => {
+      if (!canStart) return;
+      const bf = su.elect === 0 ? su.toss : 1 - su.toss;
+      set({ screen: "score", cardTab: 0, mode: null, pw: null, open: { s: "", n: "", b: "" },
+        match: { id: "m" + Date.now(), createdAt: Date.now(), names: [A.name, Bt.name], xi: [su.xi[0].slice(), su.xi[1].slice()], overs: su.overs, bat: [bf, 1 - bf], inns: [[], []], cur: 0 } });
+    };
+
+    /* scoring */
+    out.isScoreLive = false;
+    let bowlXIforSheet = [], batXIforSheet = [];
+    if (m && (sc === "score" || sc === "card" || sc === "home")) {
+      /* nothing extra for home/card here */
+    }
+    if (m && sc === "score") {
+      const x = this.ctx(m, m.cur), c = x.c;
+      batXIforSheet = x.batXI; bowlXIforSheet = x.bowlXI;
+      const done = c.done, pending = c.pending;
+      const bs = c.bw[c.cb] || { b: 0, r: 0, w: 0, m: 0 };
+      const mkB = (p, star) => { const q = c.st[p] || { r: 0, b: 0, f: 0, s: 0 }; return { name: p || "–", star: star ? " *" : "", w: star ? 700 : 500, r: q.r, b: q.b, f: q.f, s: q.s, sr: sr(q.r, q.b) }; };
+      out.batTeam = m.names[x.bt]; out.inningsNo = m.cur + 1; out.maxOvers = m.overs;
+      out.score = c.runs + "/" + c.wk; out.overs = c.oStr(c.balls);
+      out.crr = c.balls ? (c.runs * 6 / c.balls).toFixed(2) : "0.00";
+      out.ballsLeft = Math.max(0, m.overs * 6 - c.balls);
+      out.extras = c.ex.wd + c.ex.nb + c.ex.b + c.ex.lb;
+      out.hasTarget = x.target != null;
+      out.targetLine = x.target != null ? "Target " + x.target + " · need " + Math.max(0, x.target - c.runs) + " off " + out.ballsLeft + " balls" : "";
+      out.batters = c.opened ? [mkB(c.s, true), mkB(c.n, false)] : [];
+      out.bName = c.cb || "–";
+      out.bFig = c.oStr(bs.b) + " ov · " + bs.m + " M · " + bs.r + " runs · " + bs.w + " wkts";
+      out.overLabel = (() => { const k = Math.floor(c.balls / 6) + (c.balls % 6 === 0 && c.cur.length && c.balls > 0 ? 0 : 1); return "OVER " + k; })();
+      out.chips = c.cur.map(t => {
+        let bg = "#E6E8EE", fgc = "#151A2B";
+        if (t === "W") { bg = "#B42318"; fgc = "#FFFFFF"; }
+        else if (t === "4" || t === "6") { bg = "#2A44B8"; fgc = "#FFFFFF"; }
+        else if (t.indexOf("Wd") === 0 || t.indexOf("Nb") === 0) { bg = "#FFE9A8"; fgc = "#5C4300"; }
+        else if (/^[1-3]$/.test(t)) { bg = "#DDE4FF"; fgc = "#1F3399"; }
+        return { t, bg, fg: fgc };
+      });
+      const blocked = done || !!pending;
+      out.padOpacity = blocked ? "0.4" : "1";
+      out.keys = [0, 1, 2, 3, 4, 6].map(v => ({ l: String(v), bg: v === 4 || v === 6 ? "#DDE4FF" : "#FFFFFF", bd: v === 4 || v === 6 ? "#2A44B8" : "#CBD0DA", fg: v === 4 || v === 6 ? "#1F3399" : "#151A2B", tap: () => this.commitBall({ k: "run", r: v }) }));
+      const openM = (md) => () => { if (!blocked) set({ mode: md }); };
+      out.openWd = openM("wd"); out.openNb = openM("nb"); out.openBye = openM("bye"); out.openLb = openM("lb"); out.openW = openM("w");
+      out.undo = () => this.undo();
+      out.swapBat = () => { if (!blocked) this.push({ k: "swap" }); };
+      out.lastW = c.last;
+
+      /* grid sheet */
+      const mk = (l, tap, hot) => ({ l, tap, bd: hot ? "#B42318" : "#CBD0DA", bg: hot ? "#FDECEA" : "#FFFFFF", fg: hot ? "#B42318" : "#151A2B" });
+      let opts = [], title = "", cancel = true, sheetOpen = false;
+      const bc = (ev) => () => this.commitBall(ev);
+      if (S.mode === "wd") { sheetOpen = true; title = "Wide · extra runs"; opts = [0, 1, 2, 3, 4].map(k => mk(k === 0 ? "Wide (1)" : "Wide + " + k, bc({ k: "wd", x: k }))); }
+      else if (S.mode === "nb") { sheetOpen = true; title = "No ball · runs off the bat"; opts = [0, 1, 2, 3, 4, 6].map(k => mk(k === 0 ? "No ball (1)" : "Nb + " + k, bc({ k: "nb", x: k }))); }
+      else if (S.mode === "bye") { sheetOpen = true; title = "Byes"; opts = [1, 2, 3, 4].map(k => mk(k + (k === 1 ? " bye" : " byes"), bc({ k: "bye", r: k }))); }
+      else if (S.mode === "lb") { sheetOpen = true; title = "Leg byes"; opts = [1, 2, 3, 4].map(k => mk(k + (k === 1 ? " leg bye" : " leg byes"), bc({ k: "lb", r: k }))); }
+      else if (S.mode === "w") {
+        sheetOpen = true; title = "Wicket · how out?";
+        opts = [["Bowled", "bowled"], ["LBW", "lbw"], ["Hit wicket", "hitwicket"]].map(p => mk(p[0], bc({ k: "w", type: p[1], who: "s" }), true));
+        opts.push(mk("Caught", () => set({ mode: "wf", pw: { type: "caught", who: "s" } }), true));
+        opts.push(mk("Stumped", () => set({ mode: "wf", pw: { type: "stumped", who: "s" } }), true));
+        opts.push(mk("Run out", () => set({ mode: "ro" }), true));
+      } else if (S.mode === "ro") {
+        sheetOpen = true; title = "Run out · who is out?";
+        opts = [mk(c.s + " (striker)", () => set({ mode: "wf", pw: { type: "runout", who: "s" } }), true), mk(c.n + " (non-striker)", () => set({ mode: "wf", pw: { type: "runout", who: "n" } }), true)];
+      } else if (S.mode === "wf") {
+        sheetOpen = true; title = S.pw && S.pw.type === "caught" ? "Caught by" : S.pw && S.pw.type === "stumped" ? "Stumped by" : "Run out by";
+        opts = x.bowlXI.map(p => mk(p, bc({ k: "w", type: S.pw.type, who: S.pw.who, f: p }), false));
+        opts.push(mk("Not recorded", bc({ k: "w", type: S.pw.type, who: S.pw.who, f: "" }), false));
+      }
+      if (!sheetOpen && pending === "newbat" && !done) {
+        sheetOpen = true; cancel = false; title = "New batter · " + c.pendingOut + " is out";
+        opts = x.batXI.filter(p => c.order.indexOf(p) < 0).map(p => mk(p, () => this.push({ k: "newbat", p }), false));
+      } else if (!sheetOpen && pending === "newbowl" && !done) {
+        sheetOpen = true; cancel = false; title = "Over complete · next bowler";
+        opts = x.bowlXI.filter(p => p !== c.cb).map(p => mk(p, () => this.push({ k: "newbowl", p }), false));
+      }
+      out.sheetOpen = sheetOpen; out.sheetTitle = title; out.sheetCancel = cancel; out.opts = opts;
+      out.closeSheet = () => { if (cancel) set({ mode: null, pw: null }); };
+
+      /* opening panel */
+      out.openPanel = !done && pending === "open";
+      out.openSub = m.names[x.bt] + " batting · " + m.names[1 - x.bt] + " bowling";
+      out.oS = S.open.s || "Choose player"; out.oN = S.open.n || "Choose player"; out.oB = S.open.b || "Choose player";
+      const okOpen = S.open.s && S.open.n && S.open.b && S.open.s !== S.open.n;
+      out.beginOpacity = okOpen ? "1" : "0.4";
+      out.pickOs = () => set({ picker: "os" }); out.pickOn = () => set({ picker: "on" }); out.pickOb = () => set({ picker: "ob" });
+      out.beginInnings = () => { if (okOpen) { this.push({ k: "open", s: S.open.s, n: S.open.n, b: S.open.b }); set({ open: { s: "", n: "", b: "" } }); } };
+
+      /* done panel */
+      const rt = this.resultText(m);
+      out.donePanel = done && S.mode == null;
+      out.doneTitle = m.cur === 0 ? "Innings complete" : "Match complete";
+      out.doneLine = m.cur === 0 ? m.names[x.bt] + " " + c.runs + "/" + c.wk + " (" + c.oStr(c.balls) + " ov)" : rt;
+      out.doneSub = m.cur === 0 ? m.names[m.bat[1]] + " need " + (c.runs + 1) + " to win" : m.names[x.bt] + " " + c.runs + "/" + c.wk + " (" + c.oStr(c.balls) + " ov)";
+      out.canNext = m.cur === 0;
+      out.nextInnings = () => set({ match: Object.assign({}, m, { cur: 1 }), mode: null, pw: null, open: { s: "", n: "", b: "" } });
+    } else {
+      Object.assign(out, { batTeam: "", inningsNo: 1, maxOvers: 0, score: "", overs: out.overs, crr: "", ballsLeft: 0, extras: 0, hasTarget: false, targetLine: "", batters: [], bName: "", bFig: "", overLabel: "", chips: [], padOpacity: "1", keys: [], openWd: () => {}, openNb: () => {}, openBye: () => {}, openLb: () => {}, openW: () => {}, swapBat: () => {}, undo: () => {}, lastW: "", sheetOpen: false, sheetTitle: "", sheetCancel: true, opts: [], closeSheet: () => {}, openPanel: false, openSub: "", oS: "", oN: "", oB: "", beginOpacity: "1", pickOs: () => {}, pickOn: () => {}, pickOb: () => {}, beginInnings: () => {}, donePanel: false, doneTitle: "", doneLine: "", doneSub: "", canNext: false, nextInnings: () => {} });
+    }
+
+    /* scorecard */
+    if (m && sc === "card") {
+      const ci = S.cardTab;
+      const x = this.ctx(m, ci), c = x.c;
+      out.cardNameA = m.names[m.bat[0]]; out.cardNameB = m.names[m.bat[1]];
+      out.cardABg = ci === 0 ? "#FFFFFF" : "transparent"; out.cardBBg = ci === 1 ? "#FFFFFF" : "transparent";
+      out.exportPdf = () => this.exportPdf(); out.pdfMsg = S.pdfMsg;
+      out.cardA = () => set({ cardTab: 0 }); out.cardB = () => set({ cardTab: 1 });
+      out.cTeam = m.names[x.bt]; out.cScore = c.runs + "/" + c.wk; out.cOvers = c.oStr(c.balls);
+      out.cRR = c.balls ? (c.runs * 6 / c.balls).toFixed(2) : "0.00";
+      out.cBat = c.order.map(p => { const q = c.st[p]; return { name: p, how: q.out ? q.how : "Not Out", oc: q.out ? "#555E70" : "#2A44B8", r: q.r, b: q.b, f: q.f, s: q.s, sr: sr(q.r, q.b) }; });
+      const ex = c.ex, parts = [];
+      if (ex.b) parts.push("b " + ex.b); if (ex.lb) parts.push("lb " + ex.lb); if (ex.nb) parts.push("nb " + ex.nb); if (ex.wd) parts.push("wd " + ex.wd);
+      out.cExtras = parts.length ? "(" + parts.join(", ") + ")" : ""; out.cExtrasN = ex.wd + ex.nb + ex.b + ex.lb;
+      const dnb = x.batXI.filter(p => c.order.indexOf(p) < 0);
+      out.cDnbShow = dnb.length > 0 && c.opened; out.cDnb = dnb.join(", ");
+      out.cBowl = c.border.map(p => { const q = c.bw[p]; return { name: p, o: c.oStr(q.b), m: q.m, r: q.r, w: q.w, e: q.b ? (q.r * 6 / q.b).toFixed(2) : "0.00" }; });
+      out.cFow = c.fow; out.cFowShow = c.fow.length > 0;
+      const rt = this.resultText(m);
+      out.resultShow = !!rt; out.resultText = rt;
+    } else {
+      Object.assign(out, { cardNameA: "", cardNameB: "", cardABg: "transparent", cardBBg: "transparent", cardA: () => {}, cardB: () => {}, exportPdf: () => {}, pdfMsg: "", cTeam: "", cScore: "", cOvers: "", cRR: "", cBat: [], cExtras: "", cExtrasN: 0, cDnbShow: false, cDnb: "", cBowl: [], cFow: [], cFowShow: false, resultShow: false, resultText: "" });
+    }
+
+    /* picker (dropdown list) */
+    const pk = S.picker;
+    let pOpts = [], pTitle = "";
+    if (pk === "ta" || pk === "tb") {
+      pTitle = pk === "ta" ? "Team A" : "Team B";
+      const cur = pk === "ta" ? su.a : su.b;
+      pOpts = S.teams.map(t => ({ l: t.name, w: t.id === cur ? 700 : 500, mark: t.id === cur ? "✓" : "", tap: () => {
+        const key = pk === "ta" ? "a" : "b", xi = pk === "ta" ? 0 : 1;
+        set({ picker: null, setup: Object.assign({}, su, { [key]: t.id, xi: su.xi.map((q, k) => k === xi ? t.players.slice(0, 11) : q) }) });
+      } }));
+    } else if (m && (pk === "os" || pk === "on" || pk === "ob")) {
+      const x = this.ctx(m, m.cur);
+      const list = pk === "ob" ? x.bowlXI : pk === "on" ? x.batXI.filter(p => p !== S.open.s) : x.batXI.filter(p => p !== S.open.n);
+      const key = pk === "os" ? "s" : pk === "on" ? "n" : "b";
+      pTitle = pk === "os" ? "Striker" : pk === "on" ? "Non-striker" : "Opening bowler";
+      pOpts = list.map(p => ({ l: p, w: S.open[key] === p ? 700 : 500, mark: S.open[key] === p ? "✓" : "", tap: () => set({ picker: null, open: Object.assign({}, S.open, { [key]: p }) }) }));
+    }
+    out.pickerOpen = !!pk; out.pickerTitle = pTitle; out.pickOpts = pOpts; out.pickEmpty = !!pk && pOpts.length === 0;
+    out.closePicker = () => set({ picker: null });
+    return out;
+  }
+}
+(function(){
+  var comp = new Component();
+  mount(comp, document.getElementById("app"), document.getElementById("tpl"));
+})();
+if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); }); }
+</script>
