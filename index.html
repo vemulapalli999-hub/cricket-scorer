@@ -73,15 +73,6 @@ input:focus{background:#fff}
         <div><div style="font-size:16px;font-weight:700">Match history</div><div style="font-size:13px;color:#555E70;margin-top:2px">{{ historyLine }}</div></div>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#555E70" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>
       </button>
-      <div style="background:#fff;border-radius:16px;padding:14px 16px;flex:none">
-        <div style="font-size:16px;font-weight:700">Backup</div>
-        <div style="font-size:13px;color:#555E70;margin-top:2px;line-height:1.4">Save all teams and matches to a file, or restore them from one.</div>
-        <div style="display:flex;gap:8px;margin-top:10px">
-          <button onClick="{{ exportBackup }}" style="flex:1;height:44px;border-radius:12px;border:1.5px solid #2A44B8;background:#fff;color:#2A44B8;font-size:14px;font-weight:700">Export backup</button>
-          <button onClick="{{ importBackup }}" style="flex:1;height:44px;border-radius:12px;border:1.5px solid #2A44B8;background:#fff;color:#2A44B8;font-size:14px;font-weight:700">Import backup</button>
-        </div>
-        <div style="font-size:12px;color:#555E70;margin-top:8px;line-height:1.4">{{ backupMsg }}</div>
-      </div>
       <div style="font-size:12px;color:#555E70;text-align:center;padding:4px 8px 140px;flex:none;line-height:1.4">{{ saveStatus }}</div>
     </div>
   </sc-if>
@@ -483,11 +474,11 @@ var store = {
   read: function (k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } },
   write: function (k, v) {
     try { localStorage.setItem(k, JSON.stringify(v)); return true; }
-    catch (e) { this.onStatus("Could not save on this phone (storage full or blocked). Use Export backup now."); return false; }
+    catch (e) { this.onStatus("Could not save on this phone (storage full or blocked)."); return false; }
   },
   load: async function () {
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
-    return { teams: this.read(this.K1) || [], history: this.read(this.K2) || [], status: "Saved on this phone after every change. Use Export backup now and then." };
+    return { teams: this.read(this.K1) || [], history: this.read(this.K2) || [], status: "Saved on this phone after every change." };
   },
   saveTeams: function (teams) { this.write(this.K1, teams); },
   writeMatch: function () {},
@@ -626,7 +617,7 @@ class Component extends DCLogic {
   state = {
     screen: "home", teams: [], editId: null, nt: "", np: "", confirmDel: false,
     setup: { a: null, b: null, overs: 20, tab: 0, xi: [[], []], toss: 0, elect: 0 },
-    match: null, mode: null, pw: null, picker: null, open: { s: "", n: "", b: "" }, cardTab: 0, pdfMsg: "", backupMsg: "", history: [], confirmMatch: null, confirmEnd: false, saveStatus: "Loading your saved teams and matches..."
+    match: null, mode: null, pw: null, picker: null, open: { s: "", n: "", b: "" }, cardTab: 0, pdfMsg: "", history: [], confirmMatch: null, confirmEnd: false, saveStatus: "Loading your saved teams and matches..."
   };
   componentDidMount() {
     store.onStatus = (s) => this.setState({ saveStatus: s });
@@ -829,50 +820,6 @@ class Component extends DCLogic {
     a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
   }
-  async exportBackup() {
-    try {
-      const data = JSON.stringify({ app: "cricket-scorer", v: 1, exportedAt: new Date().toISOString(), teams: this.state.teams, matches: this.state.history }, null, 1);
-      const name = "cricket-scorer-backup-" + new Date().toISOString().slice(0, 10) + ".json";
-      await this.saveFile(name, data, "application/json");
-      this.setState({ backupMsg: "Backup saved: " + this.state.teams.length + " teams, " + this.state.history.length + " matches." });
-    } catch (e) {
-      this.setState({ backupMsg: e && (e.code === "declined" || e.name === "AbortError") ? "Save cancelled." : "Could not save the backup." });
-    }
-  }
-  importBackup() {
-    const inp = document.createElement("input");
-    inp.type = "file"; inp.accept = ".json,application/json";
-    inp.onchange = () => {
-      const f = inp.files && inp.files[0];
-      if (!f) return;
-      const rd = new FileReader();
-      rd.onload = () => this.applyBackup(String(rd.result));
-      rd.onerror = () => this.setState({ backupMsg: "Could not read that file." });
-      rd.readAsText(f);
-    };
-    inp.click();
-  }
-  applyBackup(text) {
-    let o;
-    try { o = JSON.parse(text); } catch (e) { this.setState({ backupMsg: "That file is not a valid backup." }); return; }
-    if (!o || o.app !== "cricket-scorer" || !Array.isArray(o.teams) || !Array.isArray(o.matches)) { this.setState({ backupMsg: "That file is not a Cricket Scorer backup." }); return; }
-    const teams = this.state.teams.slice();
-    let addedT = 0, addedM = 0;
-    o.teams.forEach((t) => { if (t && t.id && !teams.some((x) => x.id === t.id)) { teams.push(t); addedT++; } });
-    const history = this.state.history.slice(), changed = [];
-    o.matches.forEach((m) => {
-      if (!m || !m.id) return;
-      const i = history.findIndex((x) => x.id === m.id);
-      if (i < 0) { history.push(m); addedM++; changed.push(m); }
-      else if ((m.savedAt || 0) > (history[i].savedAt || 0)) { history[i] = m; changed.push(m); }
-    });
-    history.sort((x, y) => (y.savedAt || 0) - (x.savedAt || 0));
-    const patch = { teams, history, backupMsg: "Imported " + addedT + " new teams and " + addedM + " new matches. Nothing was overwritten or deleted." };
-    if (!this.state.match) { const cur = history.find((x) => this.resultText(x) === ""); if (cur) patch.match = cur; }
-    this.setState(patch);
-    store.saveTeams(teams);
-    changed.forEach((m) => store.saveMatch(m, history));
-  }
   async exportPdf() {
     const m = this.state.match;
     if (!m) return;
@@ -897,8 +844,7 @@ class Component extends DCLogic {
     const go = (screen) => () => set({ screen, picker: null, mode: null });
     const sr = (r, b) => b ? (r * 100 / b).toFixed(2) : "0.00";
     const out = {};
-    out.saveStatus = S.saveStatus; out.backupMsg = S.backupMsg;
-    out.exportBackup = () => this.exportBackup(); out.importBackup = () => this.importBackup();
+    out.saveStatus = S.saveStatus;
     const et = T(S.editId);
 
     /* chrome */
